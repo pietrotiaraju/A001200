@@ -1,0 +1,113 @@
+A001200 • Reproducing the count
+================================
+
+The C++17 source counts edge partitions of a complete graph into cliques
+(including edges) modulo vertex relabeling. All numbers that determine the
+answer are integers. No input tables of counts are needed. The known
+initial terms in the source are used only for post-computation checks.
+
+Run from the extracted directory, using GCC with unsigned __int128.
+
+  g++ -O3 -march=native -std=c++17 A001200.cpp -o linear
+  ./linear 15 --all --cycles 2> my-cycles.csv
+  python3 verify.py my-cycles.csv
+  python3 small.py my-cycles.csv 9
+  cmp cycles.csv my-cycles.csv
+
+For one term only, use ./linear 14 or ./linear 15. Option --alternate
+changes the pivot tie-break and generates block choices at the root
+without the integer-partition shortcut. This costs extra time.
+Option --all reuses memoized counts of isomorphic residual graphs.
+Option --cycles writes one CSV row per cycle type to standard error.
+
+Output columns
+--------------
+
+n                 Number of points, 0 to 15
+A001200           Number of isomorphism types
+labeled           Number of labeled spaces, A056642 for n >= 1
+nonidentity_sum   Weighted sum in Burnside, excluding the identity
+cached_graphs     Number of stored F(G) values, cumulative with --all
+seconds           Wall time for the current term, excluding compilation
+
+In cycles.csv the cycle type '1^f d1 d2 ...' means f fixed points and
+one additional cycle for each listed length. The class size is n!/z,
+z = product_j (j^m_j m_j!), where m_j is the multiplicity of part j.
+The column fixed_count gives the number fixed by ONE representative,
+and contribution is its product by the class size. For n=0 the empty
+permutation is encoded as 1^0. The sum of the contributions is n! a(n).
+
+Checks and scope
+----------------
+
+* verify.py uses only the standard library of Python 3.9 or later and
+  arbitrary-precision integers. It recomputes Burnside's average, checks
+  orbit periods for each cyclic subgroup, checks integrality on all
+  Young subgroups, and checks nonnegative integral multiplicities against
+  all irreducible characters of the symmetric group via Frobenius's
+  character formula. These are consistency checks on the CSV.
+* small.py independently enumerates line orbits as an exact cover of all
+  pairs. It shares the CSV reader but none of the C++ counting code. All
+  cycle types through n=9 were checked. The direct approach uses much
+  more memory. Its default limit is 8.
+* The main run was compared against OEIS A001200 through 14 and A056642
+  through 10. Both pivot rules were compared at n=14, class by class.
+  They share the same counting code.
+* At n=15 the identity and other classes were computed separately and
+  combined with integer arithmetic. The nonidentity counts were also
+  compared between different implementations of the symmetry reduction.
+  A full second independent enumeration for 15 has not been performed.
+* The count for every graph on at most 14 points is bounded by F(K14):
+  insert missing edges as two-point lines and add isolated points as
+  needed, then complete all new pairs in the same way. At 15 points,
+  F(K15) <= Bell(14) F(K14) < 2^107. All terms in the recurrence are
+  nonnegative. The 15-point weighted total also fits in 128 bits. The
+  distributed source includes overflow checks for count arithmetic.
+* A single graph key stores its entire ordered upper triangle. The
+  hash table checks key equality, so hash collisions do not merge graphs.
+  Normalizing a moved-pair mask uses only equivalent relabelings. Distinct
+  line orbits with the same mask are retained with their multiplicity.
+* For higher n, the sizes of the masks and counters, memory requirements,
+  and algorithms would have to be revisited.
+
+References
+----------
+
+https://oeis.org/A001200
+https://oeis.org/A056642
+https://github.com/vepirson/A001200
+https://github.com/vepirson/A001200/blob/main/certificate/run_parameters.json
+
+Run notes
+---------
+
+GCC 14.2, -O3 -march=native -std=c++17, single-threaded C++.
+The execution environment was a shared virtualized Intel Xeon Platinum
+8573C. Times vary with machine and load. In an ascending run through 14,
+the 13 and 14 steps took 1.61 s and 32.80 s wall time respectively.
+The alternate run for 14 alone took 47.89 s. All 135 rows at 14 agreed.
+
+For 15, the isolated identity computation used 1139.49 CPU seconds
+(1148.88 s elapsed) in the development version of the graph DP before
+adding checked arithmetic. The separate computation for all remaining
+terms used 9.18 CPU seconds with the checked implementation. The sum was
+combined with Python integers. Timings exclude compilation and checks.
+The graph DP for the identity at n=15 cached 9690100 graphs, distributed
+as follows by number of remaining vertices.
+
+vertices   stored graphs   calls (including uncached base cases)
+ 3                     0               60
+ 4                     3              128
+ 5                    10              445
+ 6                    59             2751
+ 7                   458            25467
+ 8                  6001           384286
+ 9                109532          9233869
+10               1774716        115515171
+11               6776922        136897606
+12               1014078         11792050
+13                  8188           684544
+14                   133              135
+
+The two b-files include candidate extensions. The checked OEIS data end
+at index 14 for A001200 and at index 10 for A056642 in the entries used.
