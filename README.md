@@ -1,4 +1,6 @@
-# A001200 · Counting finite linear spaces
+# C++ program and verification of a(15) using Burnside's lemma and dynamic programming
+
+The idea for this project came from **Pietro Tiaraju Giavarina dos Santos**. The algorithm was developed with help from **GPT 6.3 Pro**.
 
 This repository gives an exact C++17 count of finite linear spaces on up to 15 points, with the fixed counts for every permutation cycle type and Python checks.
 
